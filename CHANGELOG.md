@@ -1,3 +1,5 @@
+# 1.0.0 (2027-01-01)
+
 # Change Log
 
 All notable changes to the "echocode-neo" extension will be documented in this file.
