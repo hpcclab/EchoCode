@@ -1,14 +1,14 @@
 {
-  "name": "echo-code",
-  "displayName": "Echo Code",
+  "name": "echocode-neo",
+  "displayName": "EchoCode Neo",
   "description": "AI-assisted speech, chat, and summaries for any language; Python lint-on-save + C++ support.",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/hpcclab/EchoCode.git"
   },
   "icon": "images/icon.png",
-  "publisher": "EchoCode",
+  "publisher": "UNTHPCCEchoCode",
   "engines": {
     "vscode": "^1.99.1"
   },
@@ -280,7 +280,10 @@
         },
         "echocode.screenReaderOutput": {
           "type": "string",
-          "enum": ["auto", "builtin"],
+          "enum": [
+            "auto",
+            "builtin"
+          ],
           "enumDescriptions": [
             "Speak through NVDA when it is running (Windows), otherwise use EchoCode's own voice.",
             "Always use EchoCode's own voice, even when NVDA is running."
@@ -760,7 +763,7 @@
     "@types/vscode": "^1.99.1",
     "@vscode/test-cli": "^0.0.9",
     "@vscode/test-electron": "^2.5.2",
-    "@vscode/vsce": "^3.2.1",
+    "@vscode/vsce": "^4.1.1",
     "eslint": "^9.24.0",
     "mocha": "^10.8.2",
     "semantic-release": "^24.2.0",

@@ -3,6 +3,8 @@
 **Echo Code** is a Visual Studio Code extension that brings **AI-powered tutoring, speech feedback, and accessible code navigation** to all developers — especially **visually impaired programmers**.  
 Originally built for Python debugging, Echo Code has evolved into a **language-agnostic assistant** that now supports **Python**, **C++**, and general programming files across most languages.
 
+> **Note:** This is the new Marketplace page for Echo Code, now published as **EchoCode Neo** (extension ID `UNTHPCCEchoCode.echocode-neo`). If you installed the earlier "Echo Code" extension, uninstall it and install EchoCode Neo to keep getting updates.
+
 ---
 
 ## **Features**

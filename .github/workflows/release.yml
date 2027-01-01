@@ -5,7 +5,10 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: write   # semantic-release pushes the version-bump commit, tag and GitHub Release
+  issues: write     # @semantic-release/github comments on issues fixed by a release
+  pull-requests: write
+  id-token: write   # lets `vsce publish --oidc` get a GitHub ID token for Marketplace trusted publishing
 
 jobs:
   release:
@@ -17,10 +20,10 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22   # @vscode/vsce 4.x (needed for --oidc) requires Node >= 22
 
       - name: Install dependencies
-        run: npm ci
+        run: npm install   # package-lock.json is gitignored, so `npm ci` cannot run
 
       - name: Run automated tests
         run: xvfb-run -a npm test
@@ -29,4 +32,4 @@ jobs:
         run: npx semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VSCE_PAT: ${{ secrets.MARKETPLACE_PAT }}
+          # No Marketplace secret: publishing authenticates with OIDC trusted publishing.
