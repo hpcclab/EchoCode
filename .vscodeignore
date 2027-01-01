@@ -45,3 +45,6 @@ node_modules/koffi/build/koffi/openbsd_*/**
 node_modules/koffi/src/**
 node_modules/koffi/vendor/**
 node_modules/koffi/doc/**
+
+# User-study projects and answer keys must never ship in the extension
+study_materials/

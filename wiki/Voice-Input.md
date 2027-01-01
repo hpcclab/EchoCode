@@ -24,6 +24,51 @@ You can also skip the mode system and use a one-shot shortcut:
 | **Ctrl+Alt+Shift+C** | Record once → code at cursor |
 | **Ctrl+Alt+Shift+V** | Record once → run as command |
 
+### Dictating code in Student mode
+
+In Student mode, Code Generation does not generate anything. It types the code you say, adds the punctuation speech leaves out, and reads the result back. No AI model is involved.
+
+| Say | Get |
+|---|---|
+| for i in range 10 colon | `for i in range(10):` |
+| enumerate string | `enumerate(string)` |
+| def bubble sort of a colon | `def bubble_sort(a):` |
+| if a sub j greater than a open bracket j plus 1 close bracket colon | `if a[j] > a[j + 1]:` |
+| total score plus equals 5 | `total_score += 5` |
+| numbers dot append x | `numbers.append(x)` |
+| print quote Hello quote | `print("Hello")` |
+| if done colon new line indent break | `if done:` then an indented `break` |
+| comment swap the values | `# swap the values` |
+
+- **Colons are yours to say.** Nothing adds one for you.
+- **"sub" takes one value.** "a sub j plus 1" is `a[j] + 1`. For `a[j + 1]`, say the brackets.
+- **"of" opens a call or a parameter list.** "add of x comma y" is `add(x, y)`.
+- **"equals" is assignment.** Say "equals equals" to compare.
+- **Neighbouring words become one name.** Say "underscore" between them if a name is misread.
+
+Python has the fullest support. Other languages get symbols, keywords, and names, but not automatic parentheses.
+
+Asking for code ("write a loop", "bubble sort") is declined.
+
+#### Strict and loose dictation
+
+**EchoCode: Strict Dictation** (`echocode.strictDictation`) is on by default, and everything above describes it. Turn it off for loose dictation, which also accepts one line described in plain words and adds colons for you. Python only.
+
+| Say | Strict | Loose |
+|---|---|---|
+| for i in range 10 | `for i in range(10)` | `for i in range(10):` |
+| loop i from 0 to 9 | Declined | `for i in range(10):` |
+| set total to 0 | Declined | `total = 0` |
+| if x equals 5 | `if x = 5` | `if x == 5:` |
+| swap a sub i and a sub j | Declined | `a[i], a[j] = a[j], a[i]` |
+| a sub j plus 1 | `a[j] + 1` | `a[j + 1]` |
+| define a function named add with parameters x and y | Declined | `def add(x, y):` |
+| write a bubble sort | Declined | Declined |
+
+Loose ranges include the last number you say, so "0 to 9" covers ten values. Neither setting uses AI, and neither writes more than the one line you describe.
+
+The rules live in `program_features/Voice/literalDictation.js`.
+
 ### One-time setup
 
 Voice needs a local speech-to-text engine. The first time it is used, EchoCode offers to set up an isolated Python environment and install `faster-whisper`. Say yes and it handles the rest.

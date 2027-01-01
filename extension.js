@@ -24,6 +24,7 @@ const {
   guard,
   STUDENT_LOCKED_COMMANDS,
 } = require("./Core/program_settings/guard");
+const { CHAT_LOCKED } = require("./Core/program_settings/studentModeMessages");
 
 // AI provider selection (Copilot, hosted API, or local Ollama) + model auto-detection
 const {
@@ -38,6 +39,13 @@ const {
   getAiSettings,
   generateCodeFromVoice,
 } = require("./Core/program_settings/program_settings/AIrequest");
+
+// Taken from the built-in router, not the swappable feature slot, so a custom voice
+// implementation cannot switch off Student mode's dictation-only rule
+const {
+  insertDictatedCode,
+  isStrictDictation,
+} = require("./program_features/Voice/voiceCommandRouter");
 
 // Python (optional adapter)
 const { ensurePylintInstalled } = require("./Language/Python/pylintHandler");
@@ -740,6 +748,11 @@ async function activate(context) {
             );
             return;
           }
+          // Student mode types only what was said; it never generates code
+          if (getMode() !== "dev") {
+            await insertDictatedCode(text, editor, outputChannel);
+            return;
+          }
           const friendlyLang = featureImplementations.getFriendlyLanguageName(
             editor.document.languageId,
           );
@@ -779,7 +792,13 @@ async function activate(context) {
           );
         }
       } else {
-        await speakMessage("Coding mode. Listening.");
+        await speakMessage(
+          getMode() === "dev"
+            ? "Coding mode. Listening."
+            : isStrictDictation()
+              ? "Student coding mode. Say the exact code. Listening."
+              : "Student coding mode. Describe one line. Listening.",
+        );
         featureImplementations.startRecording(outputChannel, context);
       }
     }),
@@ -820,6 +839,10 @@ async function activate(context) {
   );
 
   // --- MACRO 3: Voice to CHAT only ---
+  const declineVoiceChat = async () => {
+    vscode.window.showInformationMessage(`EchoCode: ${CHAT_LOCKED}`);
+    await speakMessage(CHAT_LOCKED);
+  };
   context.subscriptions.push(
     vscode.commands.registerCommand("echocode.voiceChat", async () => {
       if (featureImplementations.isRecording()) {
@@ -830,6 +853,10 @@ async function activate(context) {
             context.globalState,
           );
           if (!text || text.includes("no speech detected")) return;
+          if (getMode() !== "dev") {
+            await declineVoiceChat();
+            return;
+          }
           await vscode.commands.executeCommand("echocode.openChat");
           if (chatProvider) {
             await chatProvider.handleUserMessage(text);
@@ -837,6 +864,8 @@ async function activate(context) {
         } catch (err) {
           vscode.window.showErrorMessage(`EchoCode Chat Fail: ${err.message}`);
         }
+      } else if (getMode() !== "dev") {
+        await declineVoiceChat();
       } else {
         await speakMessage("Chat mode. Listening.");
         featureImplementations.startRecording(outputChannel, context);

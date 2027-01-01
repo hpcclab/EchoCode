@@ -1,4 +1,5 @@
 const vscode = require("vscode");
+const { guard } = require("../../Core/program_settings/guard");
 const {
   speakMessage,
 } = require("../../Core/program_settings/speech_settings/speechHandler");
@@ -210,9 +211,9 @@ async function describeCurrentLine() {
 function registerDescribeCurrentLineCommand(context) {
   const describeCurrentLineCommand = vscode.commands.registerCommand(
     "echocode.describeCurrentLine",
-    async () => {
+    guard("echocode.describeCurrentLine", async () => {
       await describeCurrentLine();
-    },
+    }),
   );
 
   context.subscriptions.push(describeCurrentLineCommand);

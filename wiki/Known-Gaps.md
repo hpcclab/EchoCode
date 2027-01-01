@@ -54,19 +54,6 @@ So a user setting `rate` sees no effect. `rate` is documented and inert; `speech
 
 **Fix:** pick one. Reading `rate` as the initial value and persisting speed changes to it would honour both.
 
-### Stale ids in the student-mode denylist
-
-`STUDENT_LOCKED_COMMANDS` in `guard.js` contains ids that no longer exist:
-
-```
-code-tutor.Annotate
-code-tutor.speakNextAnnotation
-code-tutor.readAllAnnotation
-echocode.voiceInput
-```
-
-Harmless — a `Set` miss costs nothing — but misleading when reading the list to work out what is locked.
-
 ### Big-O commands use the `code-tutor.` prefix
 
 `code-tutor.analyzeBigO`, `code-tutor.iterateBigOQueue`, `code-tutor.readEntireBigOQueue` — every other command is `echocode.*`. A leftover from an earlier name. Renaming is a breaking change for anyone who has remapped them.

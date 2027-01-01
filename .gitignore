@@ -61,3 +61,6 @@ wiki/diagrams/*
 !wiki/diagrams/svg/
 wiki/diagrams/svg/*
 !wiki/diagrams/svg/*.svg
+
+# User-study projects and answer keys: kept local so participants cannot find them
+study_materials/

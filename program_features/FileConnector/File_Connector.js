@@ -3,6 +3,7 @@ const {
 } = require("../../Core/program_settings/speech_settings/speechHandler");
 const path = require("path");
 const vscode = require("vscode");
+const { guard } = require("../../Core/program_settings/guard");
 const fs = require("fs");
 
 let copiedSymbol = null; // Will store { filePath, functionName, extension, functionSignature }
@@ -309,7 +310,7 @@ function areExtensionsCompatible(source, dest) {
 function registerFileConnectorCommands(context, vscode) {
   const copyCommand = vscode.commands.registerCommand(
     "echocode.copyFileNameForImport",
-    async () => {
+    guard("echocode.copyFileNameForImport", async () => {
       const editor = vscode.window.activeTextEditor;
       if (!editor) {
         vscode.window.showWarningMessage("No active editor.");
@@ -356,12 +357,12 @@ function registerFileConnectorCommands(context, vscode) {
         vscode.window.showWarningMessage(message);
         await speakMessage(message);
       }
-    },
+    }),
   );
 
   const pasteCommand = vscode.commands.registerCommand(
     "echocode.pasteImportAtCursor",
-    async () => {
+    guard("echocode.pasteImportAtCursor", async () => {
       if (!copiedSymbol) {
         vscode.window.showWarningMessage("No function copied.");
         return;
@@ -439,7 +440,7 @@ function registerFileConnectorCommands(context, vscode) {
       const message = `Imported function "${copiedSymbol.functionName}" into ${destinationFile}`;
       vscode.window.showInformationMessage(message);
       await speakMessage(message);
-    },
+    }),
   );
 
   const disposable = vscode.Disposable.from(copyCommand, pasteCommand);

@@ -1,6 +1,7 @@
 // program_features/Annotations_BigO/annotations.js
 const vscode = require("vscode");
 const Queue = require("./queue_system");
+const { guard } = require("../../Core/program_settings/guard");
 const fs = require("fs");
 const path = require("path");
 const {
@@ -281,7 +282,7 @@ async function parseChatResponse(chatResponseOrText, textEditor) {
 function registerAnnotationCommands(context, outputChannel) {
   const annotateCommand = vscode.commands.registerTextEditorCommand(
     "echocode.annotate",
-    async (textEditor) => {
+    guard("echocode.annotate", async (textEditor) => {
       outputChannel.appendLine("echocode.annotate command triggered");
 
       if (annotationsVisible) {
@@ -344,12 +345,12 @@ function registerAnnotationCommands(context, outputChannel) {
           "Failed to annotate code: " + error.message,
         );
       }
-    },
+    }),
   );
 
   const speakNextAnnotationCommand = vscode.commands.registerCommand(
     "echocode.speakNextAnnotation",
-    async () => {
+    guard("echocode.speakNextAnnotation", async () => {
       outputChannel.appendLine(
         "echocode.speakNextAnnotation command triggered",
       );
@@ -374,12 +375,12 @@ function registerAnnotationCommands(context, outputChannel) {
         vscode.window.showInformationMessage("No more annotations to read.");
         await speakMessage("No more annotations to read.");
       }
-    },
+    }),
   );
 
   const readAllAnnotationsCommand = vscode.commands.registerCommand(
     "echocode.readAllAnnotations",
-    async () => {
+    guard("echocode.readAllAnnotations", async () => {
       outputChannel.appendLine("Reading all annotations aloud...");
 
       const annotations = annotationQueue.items;
@@ -401,7 +402,7 @@ function registerAnnotationCommands(context, outputChannel) {
 
         await speakMessage(spoken);
       }
-    },
+    }),
   );
 
   const disposable = vscode.Disposable.from(

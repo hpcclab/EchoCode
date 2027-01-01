@@ -278,6 +278,11 @@
           "default": "student",
           "description": "Student mode locks restricted features. Dev mode enables everything."
         },
+        "echocode.strictDictation": {
+          "type": "boolean",
+          "default": true,
+          "description": "Strict dictation in Student mode. On: voice-to-code types only the exact code you say, and you say every colon. Off (loose): you can describe one line in plain words, such as 'loop i from 0 to 9', and colons are added for you. Neither one writes whole solutions."
+        },
         "echocode.screenReaderOutput": {
           "type": "string",
           "enum": [
@@ -707,7 +712,8 @@
         {
           "id": "echocode.chatView",
           "name": "EchoCode Tutor",
-          "type": "webview"
+          "type": "webview",
+          "when": "echocode:isDev"
         }
       ]
     },

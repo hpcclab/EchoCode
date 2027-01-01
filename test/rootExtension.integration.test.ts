@@ -221,6 +221,7 @@ function createExtensionStubs(state: {
   isRecording: boolean;
   stopText?: string;
   voiceHandled?: boolean;
+  mode?: "student" | "dev";
 }) {
   const chatProvider = {
     handledMessages: [] as string[],
@@ -293,7 +294,7 @@ function createExtensionStubs(state: {
         return "student";
       },
       onModeChange: () => ({ dispose: () => {} }),
-      getMode: () => "student",
+      getMode: () => state.mode ?? "student",
     },
     "Core/program_settings/guard.js": {
       guard: (_id: string, handler: (...args: any[]) => any) => handler,
@@ -497,7 +498,10 @@ suite("EchoCode – Root Extension Integration", () => {
 
   test("toggleVoice starts recording in idle mode", async () => {
     const harness = createVscodeHarness();
-    const { stubs, state } = createExtensionStubs({ isRecording: false });
+    const { stubs, state } = createExtensionStubs({
+      isRecording: false,
+      mode: "dev",
+    });
     const module = loadRootExtension(stubs);
     const context = createConfiguredContext();
 
@@ -523,6 +527,7 @@ suite("EchoCode – Root Extension Integration", () => {
       isRecording: true,
       stopText: "Explain this code",
       voiceHandled: false,
+      mode: "dev",
     });
     const module = loadRootExtension(stubs);
     const context = createConfiguredContext();
@@ -543,5 +548,110 @@ suite("EchoCode – Root Extension Integration", () => {
       module.restore();
       harness.restore();
     }
+  });
+
+  // Chat is the default target of Ctrl+Alt+Space, so this is the first thing a student
+  // reaches when they use voice.
+  for (const isRecording of [false, true]) {
+    test(`voice chat is declined in student mode (${isRecording ? "stopping" : "starting"})`, async () => {
+      const harness = createVscodeHarness();
+      const { stubs, state } = createExtensionStubs({
+        isRecording,
+        stopText: "Write a bubble sort",
+      });
+      const module = loadRootExtension(stubs);
+
+      try {
+        await module.extension.activate(createConfiguredContext());
+        await harness.commandRegistry.get("echocode.toggleVoice")?.();
+
+        assert.deepEqual(state.chatProvider.handledMessages, []);
+        assert.equal(state.startRecordingCalls.length, 0);
+        // A recording already under way must still be stopped
+        assert.equal(state.stopCalls.length, isRecording ? 1 : 0);
+        assert.match(
+          state.spokenMessages[state.spokenMessages.length - 1],
+          /turned off in Student mode/,
+        );
+      } finally {
+        module.restore();
+        harness.restore();
+      }
+    });
+  }
+
+  // Runs the real voice router, so this covers the whole path from stopping the
+  // recording to the text landing in the file.
+  async function dictate(stopText: string) {
+    const harness = createVscodeHarness();
+    const { stubs, state } = createExtensionStubs({
+      isRecording: true,
+      stopText,
+    });
+    delete stubs["program_features/Voice/voiceCommandRouter.js"];
+    const aiCalls: any[] = [];
+    stubs["Core/program_settings/program_settings/AIrequest.js"] = {
+      getAiSettings: () => ({}),
+      generateCodeFromVoice: async (...args: any[]) => {
+        aiCalls.push(args);
+        return "ai code";
+      },
+    };
+
+    const routerPath = nodeRequire.resolve(
+      path.join(repoRoot, "program_features/Voice/voiceCommandRouter.js"),
+    );
+    const previousRouter = nodeRequire.cache[routerPath];
+    delete nodeRequire.cache[routerPath];
+    const module = loadRootExtension(stubs);
+    const globalVscode: any = (globalThis as any).vscode;
+    const originalEditor = globalVscode.window.activeTextEditor;
+    const inserted: string[] = [];
+
+    try {
+      await module.extension.activate(createConfiguredContext());
+      globalVscode.window.activeTextEditor = {
+        selection: { active: { line: 0, character: 0 } },
+        document: {
+          languageId: "python",
+          lineCount: 1,
+          lineAt: () => ({ text: "" }),
+          getText: () => "",
+        },
+        edit: async (callback: (builder: any) => void) => {
+          callback({
+            insert: (_position: any, text: string) => inserted.push(text),
+          });
+          return true;
+        },
+      };
+      await harness.commandRegistry.get("echocode.voiceCode")?.();
+      return { inserted, aiCalls, spoken: state.spokenMessages };
+    } finally {
+      globalVscode.window.activeTextEditor = originalEditor;
+      module.restore();
+      harness.restore();
+      delete nodeRequire.cache[routerPath];
+      if (previousRouter) nodeRequire.cache[routerPath] = previousRouter;
+    }
+  }
+
+  test("voiceCode in student mode types the spoken code and reads it back", async () => {
+    const { inserted, aiCalls, spoken } = await dictate("for i in range 10");
+
+    assert.deepEqual(inserted, ["for i in range(10)"]);
+    assert.deepEqual(aiCalls, []);
+    assert.equal(
+      spoken[spoken.length - 1],
+      "Wrote: for i in range open paren 10 close paren",
+    );
+  });
+
+  test("voiceCode in student mode declines to write code for the student", async () => {
+    const { inserted, aiCalls, spoken } = await dictate("write a bubble sort");
+
+    assert.deepEqual(inserted, []);
+    assert.deepEqual(aiCalls, []);
+    assert.match(spoken[spoken.length - 1], /You're in Student mode/);
   });
 });

@@ -22,6 +22,7 @@ Several are written for you by **EchoCode: Select AI Provider & Model** — you 
 | Setting | Default | What it does |
 |---|---|---|
 | `echocode.mode` | `student` | `student` locks AI and explanation features. `dev` enables everything. |
+| `echocode.strictDictation` | `true` | Student mode only. `true` types the exact code you say. `false` also accepts one line described in plain words. See [Voice Input](Voice-Input#strict-and-loose-dictation). |
 
 ### AI backend
 
