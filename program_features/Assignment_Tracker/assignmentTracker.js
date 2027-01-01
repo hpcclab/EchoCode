@@ -11,6 +11,41 @@ const {
 const pdfParse = require("pdf-parse");
 const mammoth = require("mammoth");
 
+const { getMode } = require("../../Core/program_settings/mode");
+
+// Words the AI may add when it shortens a step. Everything else has to come from the
+// student's own document.
+const TASK_FILLER = new Set(
+  (
+    "a an and any are as at be by call called check complete create declare define each " +
+    "file for from function if in into is it its make method named new of on or program " +
+    "should step student that the then this to use user using value variable when with " +
+    "write your"
+  ).split(" "),
+);
+
+function contentWords(text) {
+  return (text.toLowerCase().match(/[a-z]+|\d+/g) || []).filter(
+    (word) => !TASK_FILLER.has(word),
+  );
+}
+
+/**
+ * True when a task restates the assignment rather than adding to it. Without this, a file
+ * containing only "bubble sort" would come back as the steps of a bubble sort.
+ */
+function isFromAssignment(task, assignmentText) {
+  const source = new Set(contentWords(assignmentText));
+  const inSource = (word) =>
+    source.has(word) ||
+    source.has(`${word}s`) ||
+    source.has(word.replace(/(?:s|es|ed|ing)$/, ""));
+  const words = contentWords(task);
+  return (
+    words.length > 0 && words.filter(inSource).length / words.length >= 0.75
+  );
+}
+
 let taskList = [];
 let currentTaskIndex = 0;
 let completedTasks = new Set();
@@ -93,10 +128,13 @@ async function parseTasksWithAI(text) {
         },
         { role: "user", content: text },
       ],
-      { cancellationToken: new vscode.CancellationTokenSource().token },
+      {
+        cancellationToken: new vscode.CancellationTokenSource().token,
+        allowInStudentMode: true,
+      },
     );
 
-    parseTasksFromText(result);
+    parseTasksFromText(result, text);
   } catch (err) {
     vscode.window.showErrorMessage("AI parsing failed: " + err.message);
     speakMessage("Failed to parse tasks with AI.");
@@ -104,7 +142,7 @@ async function parseTasksWithAI(text) {
   }
 }
 
-function parseTasksFromText(text) {
+function parseTasksFromText(text, assignmentText = text) {
   resetTasks();
 
   const lines = text
@@ -113,6 +151,19 @@ function parseTasksFromText(text) {
     .filter((line) => line.startsWith("- [ ]"));
 
   taskList = lines.map((line) => line.replace("- [ ]", "").trim());
+
+  if (getMode() !== "dev") {
+    const found = taskList.length;
+    taskList = taskList.filter((task) => isFromAssignment(task, assignmentText));
+    if (found > 0 && taskList.length === 0) {
+      const message =
+        "You're in Student mode, so I can only read steps that are written in your " +
+        "assignment, and I didn't find any in this file.";
+      vscode.window.showInformationMessage(message);
+      speakMessage(message);
+      return;
+    }
+  }
 
   speakMessage(`Loaded ${taskList.length} tasks from the assignment.`);
   vscode.window.showInformationMessage(
@@ -169,7 +220,10 @@ async function rescanUserCode() {
         { role: "user", content: `Assignment Tasks:\n${assignmentText}` },
         { role: "user", content: `User's Code:\n${userCode}` },
       ],
-      { cancellationToken: new vscode.CancellationTokenSource().token },
+      {
+        cancellationToken: new vscode.CancellationTokenSource().token,
+        allowInStudentMode: true,
+      },
     );
 
     updateCompletedTasksFromAI(result);
@@ -289,4 +343,5 @@ module.exports = {
   rescanUserCode,
   readNextSequentialTask,
   markTaskComplete,
+  isFromAssignment,
 };

@@ -1,5 +1,10 @@
 // program_features/ChatBot/chat_tutor.js
 const vscode = require("vscode");
+const { guard } = require("../../Core/program_settings/guard");
+const { getMode } = require("../../Core/program_settings/mode");
+const {
+  CHAT_LOCKED,
+} = require("../../Core/program_settings/studentModeMessages");
 const {
   speakMessage,
 } = require("../../Core/program_settings/speech_settings/speechHandler");
@@ -53,6 +58,12 @@ class EchoCodeChatViewProvider {
         this.outputChannel.appendLine(
           `Received message from webview: ${message.type}`,
         );
+        // A chat panel left open from Developer mode still sends messages. Stopping a
+        // recording is let through so the microphone is never left running.
+        if (getMode() !== "dev" && message.type !== "stopVoiceInput") {
+          await this._declineInStudentMode();
+          return;
+        }
         if (message.type === "userInput") {
           await this.handleUserMessage(message.text);
         } else if (message.type === "executeVoiceCommand") {
@@ -139,8 +150,18 @@ class EchoCodeChatViewProvider {
     }
   }
 
+  async _declineInStudentMode() {
+    this.outputChannel.appendLine("Chat declined: Student mode.");
+    this._safePost({ type: "responseError", error: CHAT_LOCKED });
+    await speakMessage(CHAT_LOCKED);
+  }
+
   // --- Core chat handler (language-agnostic) ---
   async handleUserMessage(userInput) {
+    if (getMode() !== "dev") {
+      await this._declineInStudentMode();
+      return;
+    }
     if (!this._view) return;
 
     // Prefer active editor; fall back to any visible editor
@@ -300,17 +321,17 @@ function registerChatCommands(context, outputChannel) {
 
   const openChatDisposable = vscode.commands.registerCommand(
     "echocode.openChat",
-    async () => {
+    guard("echocode.openChat", async () => {
       outputChannel.appendLine("echocode.openChat command triggered");
       await vscode.commands.executeCommand("echocode.chatView.focus");
-    },
+    }),
   );
 
   const startVoiceInputDisposable = vscode.commands.registerCommand(
     "echocode.startVoiceInput",
-    () => {
+    guard("echocode.startVoiceInput", () => {
       if (provider) provider.startVoiceInput();
-    },
+    }),
   );
 
   const disposable = vscode.Disposable.from(

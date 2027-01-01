@@ -26,7 +26,20 @@ Student mode disables the features that would do a student's work for them:
 - Line explanations (**Ctrl+Alt+K**) — but **not** line reading (**Ctrl+Alt+L**)
 - [Error Reading](Error-Reading) for Python and C++
 - The [File Connector](File-Connector)
-- The [Assignment Tracker](Assignment-Tracker)
+- Opening other extensions' AI assistants, such as Copilot Chat, by voice command
+
+The [Assignment Tracker](Assignment-Tracker) stays available, but it only reads steps that are written in the assignment. Any step the AI adds is dropped.
+
+### Voice-to-code becomes dictation
+
+**Ctrl+Alt+Shift+C** still works in Student mode, but it types only the code you say. "For i in range 10" becomes `for i in range(10)`; "write a bubble sort" is declined with a reminder to say the code itself. See [Voice Input](Voice-Input#dictating-code-in-student-mode).
+
+The **EchoCode: Strict Dictation** setting controls how exact you have to be. Turned off, you can describe a single line in plain words.
+
+### What Student mode cannot stop
+
+- **Switching to Developer mode.** It takes one keystroke.
+- **Other AI extensions used directly.** Copilot's inline suggestions still appear while you type, and its chat still opens from its own shortcut. For an exam or a study, disable those extensions.
 
 ### What always works
 
@@ -144,8 +157,10 @@ The command id is passed twice because `guard` needs it for the lookup, independ
 
 Two things to know:
 
-- **It is a denylist, so new commands are unlocked by default.** Adding an explanation feature means adding its id here; forgetting is a silent policy hole.
-- **It contains stale ids** — `code-tutor.Annotate`, `code-tutor.speakNextAnnotation`, `code-tutor.readAllAnnotation`, `echocode.voiceInput` — that no longer exist. Harmless (a `Set` miss costs nothing) but misleading when reading the list.
+- **It is a denylist, so new commands are unlocked by default.** Adding an explanation feature means adding its id here; forgetting leaves any part that does not use AI open.
+- **The AI layer is the backstop.** `dispatchMessages()` in `AIrequest.js` refuses every request in Student mode unless the caller passes `allowInStudentMode: true`. A feature missing from the list is therefore blocked, just with a plainer error. Only the Assignment Tracker opts in.
+
+`test/studentModeLocks.test.ts` runs every locked command directly and fails if one is missing its `guard()`.
 
 `isStudentMode()` is `getMode() !== "dev"`, so any unexpected value fails **closed** into Student mode. That is the right default for a policy check.
 

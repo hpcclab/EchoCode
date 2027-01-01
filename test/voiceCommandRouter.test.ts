@@ -478,6 +478,128 @@ suite("EchoCode – Voice Command Router", () => {
     }
   });
 
+  test("student mode cannot open another extension's AI by voice", async () => {
+    const originalReadFileSync = fs.readFileSync;
+    const run = async (mode: string, id: string) => {
+      const commands = captureCommandExecution();
+      const { router, restore } = loadVoiceRouter({
+        mode: { getMode: () => mode },
+        externalIntentRouter: {
+          matchExternalCommand: () => ({ id, title: id }),
+        },
+      });
+      stubVoiceCommands([]);
+      try {
+        await router.tryExecuteVoiceCommand("open it", createOutputChannel());
+        return commands.executed;
+      } finally {
+        fs.readFileSync = originalReadFileSync;
+        commands.restore();
+        restore();
+      }
+    };
+
+    for (const id of [
+      "workbench.action.chat.open",
+      "inlineChat.start",
+      "github.copilot.generate",
+      "editor.action.inlineSuggest.trigger",
+    ]) {
+      assert.deepEqual(await run("student", id), [], id);
+      assert.deepEqual(await run("dev", id), [id], id);
+    }
+    for (const id of ["code-runner.run", "pr.create", "editor.action.rename"]) {
+      assert.deepEqual(await run("student", id), [id], id);
+    }
+  });
+
+  test("the strictDictation setting chooses strict or loose", async () => {
+    const vscodeGlobal: any = (globalThis as any).vscode;
+    const originalConfig = vscodeGlobal.workspace.getConfiguration;
+    const { router, restore } = loadVoiceRouter({
+      mode: { getMode: () => "student" },
+    });
+    const messages = captureWindowMessages();
+    const dictate = async (setting: boolean | undefined) => {
+      const inserted: string[] = [];
+      vscodeGlobal.workspace.getConfiguration = () => ({
+        get: (key: string, fallback: unknown) =>
+          key === "strictDictation" ? (setting ?? fallback) : fallback,
+      });
+      await router.insertDictatedCode(
+        "loop i from 0 to 9",
+        {
+          selection: { active: { line: 0, character: 0 } },
+          document: { languageId: "python", lineAt: () => ({ text: "" }) },
+          edit: async (callback: (builder: any) => void) => {
+            callback({
+              insert: (_p: any, text: string) => inserted.push(text),
+            });
+            return true;
+          },
+        },
+        createOutputChannel(),
+      );
+      return inserted;
+    };
+
+    try {
+      assert.deepEqual(await dictate(undefined), [], "strict by default");
+      assert.deepEqual(await dictate(true), []);
+      assert.deepEqual(await dictate(false), ["for i in range(10):"]);
+    } finally {
+      vscodeGlobal.workspace.getConfiguration = originalConfig;
+      messages.restore();
+      restore();
+    }
+  });
+
+  test("dictates instead of generating in student mode", async () => {
+    const originalReadFileSync = fs.readFileSync;
+    const outputChannel = createOutputChannel();
+    const messages = captureWindowMessages();
+    const generateCalls: any[] = [];
+    const inserted: string[] = [];
+    const originalEditor = vscode.window.activeTextEditor;
+    const { router, restore } = loadVoiceRouter({
+      mode: { getMode: () => "student" },
+      aiRequest: {
+        generateCodeFromVoice: async (...args: any[]) => {
+          generateCalls.push(args);
+          return "print('should-not-run')";
+        },
+      },
+    });
+
+    stubVoiceCommands([]);
+    vscode.window.activeTextEditor = {
+      selection: { active: { line: 0, character: 0 } },
+      document: {
+        languageId: "python",
+        lineCount: 1,
+        lineAt: () => ({ text: "" }),
+        getText: () => "",
+      },
+      edit: async (callback: (builder: any) => void) => {
+        callback({ insert: (_p: any, text: string) => inserted.push(text) });
+        return true;
+      },
+    };
+
+    try {
+      await router.tryExecuteVoiceCommand("total equals 5", outputChannel);
+      await router.tryExecuteVoiceCommand("make me some code", outputChannel);
+
+      assert.deepEqual(inserted, ["total = 5"]);
+      assert.deepEqual(generateCalls, []);
+    } finally {
+      fs.readFileSync = originalReadFileSync;
+      vscode.window.activeTextEditor = originalEditor;
+      messages.restore();
+      restore();
+    }
+  });
+
   test("does not generate code in command-only mode when no command matches", async () => {
     const originalReadFileSync = fs.readFileSync;
     const outputChannel = createOutputChannel();

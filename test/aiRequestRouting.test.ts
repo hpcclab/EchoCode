@@ -29,6 +29,8 @@ function mockEchoCodeConfig(values: Record<string, unknown>) {
   const vscodeGlobal: any = (globalThis as any).vscode;
   const original = vscodeGlobal.workspace.getConfiguration;
 
+  // Routing only happens in Developer mode; see studentModeLocks.test.ts for the other
+  values = { mode: "dev", ...values };
   vscodeGlobal.workspace.getConfiguration = () => ({
     get: (key: string, fallback: unknown) =>
       Object.prototype.hasOwnProperty.call(values, key)

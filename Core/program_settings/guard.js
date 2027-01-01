@@ -7,7 +7,7 @@ const STUDENT_LOCKED_COMMANDS = new Set([
   // Chat / Voice (AI entry points)
   "echocode.openChat",
   "echocode.startVoiceInput",
-  "echocode.voiceInput",
+  "echocode.voiceChat",
 
   // Summarizers
   "echocode.summarizeClass",
@@ -18,14 +18,12 @@ const STUDENT_LOCKED_COMMANDS = new Set([
   "echocode.annotate",
   "echocode.speakNextAnnotation",
   "echocode.readAllAnnotations",
-  "code-tutor.Annotate",
-  "code-tutor.speakNextAnnotation",
-  "code-tutor.readAllAnnotation",
 
   // Big-O (LOCK in student mode)
   "code-tutor.analyzeBigO",
   "code-tutor.iterateBigOQueue",
   "code-tutor.readEntireBigOQueue",
+  "echocode.readNextAnnotation",
 
   // “Describe this” (explanations = cheat risk)
   "echocode.describeCurrentLine",

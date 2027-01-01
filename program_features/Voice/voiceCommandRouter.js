@@ -16,6 +16,21 @@ const {
   speakMessage,
 } = require("../../Core/program_settings/speech_settings/speechHandler");
 
+const {
+  STUDENT_MODE_REFUSAL,
+  LOOSE_DICTATION_REFUSAL,
+  dictateLiteralCode,
+  describeCodeForSpeech,
+} = require("./literalDictation");
+const {
+  AI_ASSISTANT_LOCKED,
+} = require("../../Core/program_settings/studentModeMessages");
+
+// Other extensions' AI features. Voice commands can run anything in VS Code, so without
+// this a student could say "open chat" and have Copilot write the code instead.
+const AI_ASSISTANT_COMMAND =
+  /copilot|chat|inline ?suggest|inline ?completion|codeium|windsurf|tabnine|cody|claude|gemini|amazonq|codewhisperer|cline|^continue\./i;
+
 const QUESTION_KEYWORDS = [
   "what",
   "how",
@@ -293,13 +308,15 @@ async function tryExecuteExternalCommand(cleanedTranscript, outputChannel) {
     return null;
   }
 
-  const currentMode = getMode();
-  if (
-    currentMode === "student" &&
-    STUDENT_LOCKED_COMMANDS.has(externalCommand.id)
-  ) {
-    await speakMessage("That command is disabled in student mode.");
-    return { handled: true };
+  if (getMode() !== "dev") {
+    if (STUDENT_LOCKED_COMMANDS.has(externalCommand.id)) {
+      await speakMessage("That command is disabled in student mode.");
+      return { handled: true };
+    }
+    if (AI_ASSISTANT_COMMAND.test(externalCommand.id)) {
+      await speakMessage(AI_ASSISTANT_LOCKED);
+      return { handled: true };
+    }
   }
 
   await vscode.commands.executeCommand(externalCommand.id);
@@ -337,10 +354,68 @@ function getEditorContext(editor) {
   };
 }
 
+/** Strict unless the user has switched it off. Only matters in Student mode. */
+function isStrictDictation() {
+  return (
+    vscode.workspace
+      .getConfiguration("echocode")
+      .get("strictDictation", true) !== false
+  );
+}
+
+/**
+ * Student mode's version of voice-to-code: types the line the student said and nothing
+ * more. Requests such as "write a bubble sort" are declined. Never calls an AI model.
+ *
+ * @returns {Promise<boolean>} whether anything was typed
+ */
+async function insertDictatedCode(transcript, editor, outputChannel) {
+  const position = editor.selection.active;
+  const lineText = editor.document.lineAt(position.line).text;
+  const indentation = (lineText.match(/^\s*/) || [""])[0];
+  const strict = isStrictDictation();
+  const result = dictateLiteralCode(
+    transcript,
+    editor.document.languageId,
+    indentation,
+    { loose: !strict },
+  );
+
+  if (!result.ok) {
+    const refusal = strict ? STUDENT_MODE_REFUSAL : LOOSE_DICTATION_REFUSAL;
+    outputChannel.appendLine(
+      `[Student Dictation] Declined (${result.reason}): "${transcript}"`,
+    );
+    vscode.window.showInformationMessage(`EchoCode: ${refusal}`);
+    await speakMessage(refusal);
+    return false;
+  }
+
+  const inserted = await editor.edit((editBuilder) =>
+    editBuilder.insert(position, result.code),
+  );
+  if (!inserted) {
+    await speakMessage("I couldn't type that into the file. Please try again.");
+    return false;
+  }
+
+  outputChannel.appendLine(
+    `[Student Dictation] "${transcript}" -> ${result.code}`,
+  );
+  // Read it back so a misheard word or misplaced parenthesis is caught straight away
+  await speakMessage(`Wrote: ${describeCodeForSpeech(result.code)}`);
+  return true;
+}
+
 async function tryGenerateCode(transcript, outputChannel) {
   const editor = vscode.window.activeTextEditor;
   if (!editor) {
     return { handled: false };
+  }
+
+  if (getMode() !== "dev") {
+    await insertDictatedCode(transcript, editor, outputChannel);
+    return { handled: true, command: "dictateCode" };
   }
 
   try {
@@ -444,4 +519,6 @@ async function tryExecuteVoiceCommand(transcript, outputChannel, options = {}) {
 module.exports = {
   getFriendlyLanguageName,
   tryExecuteVoiceCommand,
+  insertDictatedCode,
+  isStrictDictation,
 };

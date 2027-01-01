@@ -1,5 +1,6 @@
 const vscode = require("vscode"); // VSCode API
 const { Selection } = require("./codeParser");
+const { guard } = require("../program_settings/guard");
 
 // To speak summary aloud
 const {
@@ -89,7 +90,7 @@ function registerSummarizerCommands(context, outputChannel) {
   // Command to summarize a class
   const classSummaryCommand = vscode.commands.registerCommand(
     "echocode.summarizeClass",
-    () => {
+    guard("echocode.summarizeClass", () => {
       outputChannel.appendLine("echocode.summarizeClass command triggered");
       const editor = vscode.window.activeTextEditor;
       if (editor) {
@@ -99,13 +100,13 @@ function registerSummarizerCommands(context, outputChannel) {
           "Please open a file to summarize a class."
         );
       }
-    }
+    }),
   );
 
   // Command to summarize a function
   const functionSummaryCommand = vscode.commands.registerCommand(
     "echocode.summarizeFunction",
-    () => {
+    guard("echocode.summarizeFunction", () => {
       outputChannel.appendLine("echocode.summarizeFunction command triggered");
       const editor = vscode.window.activeTextEditor;
       if (editor) {
@@ -115,13 +116,13 @@ function registerSummarizerCommands(context, outputChannel) {
           "Please open a file to summarize a function."
         );
       }
-    }
+    }),
   );
 
   // Command to summarize a program
   const programSummaryCommand = vscode.commands.registerCommand(
     "echocode.summarizeProgram",
-    () => {
+    guard("echocode.summarizeProgram", () => {
       outputChannel.appendLine("echocode.summarizeProgram command triggered");
       const editor = vscode.window.activeTextEditor;
       if (editor) {
@@ -131,7 +132,7 @@ function registerSummarizerCommands(context, outputChannel) {
           "Please open a file to summarize a program."
         );
       }
-    }
+    }),
   );
 
   // Add all commands to context.subscriptions

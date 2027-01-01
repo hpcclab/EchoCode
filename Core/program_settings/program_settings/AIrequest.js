@@ -2,6 +2,7 @@ const vscode = require("vscode");
 const { requestJson, requestNdjson } = require("./httpClient");
 const { getPreset, listApiModels, sendApiChat } = require("./apiProviders");
 const { getApiKey } = require("./secretStore");
+const { getMode } = require("../mode");
 
 /**
  * Reads the active AI backend from settings.
@@ -256,8 +257,17 @@ async function sendCopilotMessages(messages, opts = {}) {
  * The single place that decides which backend answers a prompt. Every feature-facing
  * helper below funnels through here, so adding a backend is one new branch instead of
  * one per call site.
+ *
+ * It is also where Student mode is enforced. Individual commands are locked in guard.js,
+ * but that is a list someone has to remember to update; refusing here means a feature
+ * that forgets is blocked rather than open. A caller that is safe for students, such as
+ * the assignment tracker, opts in with `allowInStudentMode`.
  */
 async function dispatchMessages(rawMessages, opts = {}) {
+  if (getMode() !== "dev" && !opts.allowInStudentMode) {
+    throw new Error("This AI feature is turned off in Student mode.");
+  }
+
   const messages = (rawMessages || []).map(normalizeMessage).filter(Boolean);
   if (messages.length === 0) {
     throw new Error("No AI messages were provided.");

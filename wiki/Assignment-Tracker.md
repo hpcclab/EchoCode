@@ -4,7 +4,7 @@
 
 Load an assignment document, and EchoCode turns it into a spoken task list it can track against the code you write.
 
-**Dev mode only.** Locked in Student mode — which is worth noting, since students are the obvious audience. See [Modes and Guidance](Modes-and-Guidance).
+Works in both modes. In Student mode it only reads steps that are written in the document, so it cannot be used to ask for a solution. See [Modes and Guidance](Modes-and-Guidance).
 
 ### Loading an assignment
 

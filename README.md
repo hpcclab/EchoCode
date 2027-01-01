@@ -105,7 +105,7 @@ Rows marked **Dev** only fire in Developer mode (locked in Student mode).
 | `Ctrl+Alt+C`       | `echocode.openChat`                                          | Opens the EchoCode Tutor chat interface. **Dev**                                     |
 | `Ctrl+Alt+V`       | `echocode.startVoiceInput`                                   | Starts voice input for the chat tutor. **Dev**                                       |
 | `Ctrl+Alt+Space`   | `echocode.toggleVoice`                                       | Starts/stops voice recording using the currently active voice mode.                  |
-| `Ctrl+Alt+Shift+C` | `echocode.voiceCode`                                         | Toggles voice-to-code recording directly, regardless of the active mode.             |
+| `Ctrl+Alt+Shift+C` | `echocode.voiceCode`                                         | Toggles voice-to-code recording. In Student mode it types only the code you say.      |
 | `Ctrl+Alt+Shift+V` | `echocode.voiceCommand`                                      | Toggles voice-command recording directly, regardless of the active mode.             |
 | `Ctrl+Alt+Shift+T` | `echocode.voiceChat`                                         | Toggles voice-to-chat recording directly, regardless of the active mode.             |
 | `Ctrl+Alt+'`       | `echocode.cycleVoiceMode`                                    | Cycles the active voice mode between Chat, Code, and Command.                        |
